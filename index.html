@@ -484,32 +484,66 @@
                 this.confirmationMessage = "";
             },
 
-            // Validate the customer details and confirm the order.
-            checkout() {
+        
+            // Save the order (POST), then update each lesson's spaces (PUT)
+            async checkout() {
 
-                const namePattern = /^[A-Za-z ]+$/;
-                const phonePattern = /^[0-9]+$/;
-
-                if (!namePattern.test(this.customerName.trim())) {
+                if (!this.isFormValid) {
                     this.confirmationMessage =
-                        "Please enter a valid name using letters only.";
+                        "Please enter a valid name (letters only) and phone (numbers only).";
                     return;
                 }
 
-                if (!phonePattern.test(this.phoneNumber)) {
+                // Count how many spaces were booked for each lesson
+                const counts = {};
+                this.cart.forEach(item => {
+                    counts[item.lessonId] = (counts[item.lessonId] || 0) + 1;
+                });
+
+                // Build the order to send to the server
+                const order = {
+                    name: this.customerName.trim(),
+                    phone: this.phoneNumber,
+                    lessons: Object.keys(counts).map(id => ({
+                        lessonID: id,
+                        spaces: counts[id]
+                    }))
+                };
+
+                try {
+                    // 1. POST the new order
+                    const response = await fetch(this.apiUrl + "/orders", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(order)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Order could not be saved");
+                    }
+
+                    // 2. PUT the new number of spaces for each lesson ordered
+                    for (const item of order.lessons) {
+                        const lesson = this.lessons.find(l => l._id === item.lessonID);
+
+                        await fetch(this.apiUrl + "/lessons/" + item.lessonID, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ space: lesson.space })
+                        });
+                    }
+
                     this.confirmationMessage =
-                        "Please enter a phone number using digits only.";
-                    return;
+                        "Thank you, " + order.name + "! Your order has been submitted.";
+
+                    this.cart = [];
+                    this.customerName = "";
+                    this.phoneNumber = "";
+
+                } catch (err) {
+                    this.confirmationMessage =
+                        "Sorry, something went wrong. Please try again.";
                 }
-
-                this.confirmationMessage =
-                    "Thank you, " + this.customerName.trim() +
-                    "! Your order has been confirmed.";
-
-                this.cart = [];
-                this.customerName = "";
-                this.phoneNumber = "";
-                
             }
         },
 
