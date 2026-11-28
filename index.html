@@ -68,18 +68,19 @@
     Activities
 </a>
 
-                    <button
-                      class="btn btn-primary ms-lg-3 mt-2 mt-lg-0"
-                      @click="showCart = true"
+    <button
+     class="btn btn-primary ms-lg-3 mt-2 mt-lg-0"
+     @click="showCart = !showCart"
+     :disabled="cart.length === 0"
 >
-                      <i class="fa-solid fa-cart-shopping"></i>
-                    Basket ({{ cart.length }})
-                   </button>
+    <i class="fa-solid fa-cart-shopping"></i>
+        Basket ({{ cart.length }})
+     </button>
 
-                </div>
-            </div>
+       </div>
+  </div>
 
-        </div>
+ </div>
     </nav>
 
     <!-- Homepage welcome section -->
@@ -201,11 +202,8 @@
                             @click="addToCart(lesson)"
                             :disabled="lesson.space === 0"
                         >
-                            {{
-                                lesson.space === 0
-                                ? 'Fully Booked'
-                                : 'Add to Cart'
-                            }}
+                              Add to Cart
+                            
                         </button>
 
                     </div>
@@ -321,7 +319,11 @@
             >
         </div>
 
-        <button type="submit" class="btn btn-success">
+         <button
+            type="submit"
+            class="btn btn-success"
+            :disabled="!isFormValid"
+        >
             Confirm Order
         </button>
 
@@ -409,6 +411,16 @@
             },
 
             // Calculate the total cost of the cart.
+
+            // True only when the name is letters and the phone is numbers
+            isFormValid() {
+                const namePattern = /^[A-Za-z ]+$/;
+                const phonePattern = /^[0-9]+$/;
+
+                return namePattern.test(this.customerName.trim()) &&
+                       phonePattern.test(this.phoneNumber);
+            },
+
             cartTotal() {
                 return this.cart.reduce(
                     (total, item) => total + item.price,
