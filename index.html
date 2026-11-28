@@ -158,7 +158,7 @@
             <div
                 class="col-md-6 col-lg-4 mb-4"
                 v-for="lesson in sortedLessons"
-                :key="lesson.id"
+                :key="lesson._id"
             >
 
                 <div class="card h-100 shadow-sm p-3">
@@ -166,7 +166,7 @@
                     <!-- Display an image if provided, otherwise an icon -->
                     <img
                         v-if="lesson.image"
-                        :src="'css/images/' + lesson.image"
+                        :src= "apiUrl + '/images/' + lesson.image"
                         :alt="lesson.topic"
                         class="lesson-image"
                     >
@@ -369,9 +369,11 @@
 
         data() {
             return {
+                apiUrl: "https://backend-m00998448.onrender.com",
+
                 sortBy: "topic",
                 sortOrder: "asc",
-                
+
                 showCart: false,
                 cart: [],
                 nextCartId: 1,
@@ -417,11 +419,15 @@
 
         methods: {
              
+            // GET all lessons from the back-end
             async fetchData() {
-                const url = "http://localhost:3000/";
-                let response = await fetch(url);
-                this.lessons = await response.json();
-           },
+                try {
+                    const response = await fetch(this.apiUrl + "/lessons");
+                    this.lessons = await response.json();
+                } catch (err) {
+                    console.log("Could not load lessons:", err);
+                }
+            },
 
 
 
@@ -432,7 +438,7 @@
 
                     this.cart.push({
                         cartId: this.nextCartId++,
-                        lessonId: lesson.id,
+                        lessonId: lesson._id,
                         topic: lesson.topic,
                         price: lesson.price
                     });
@@ -453,7 +459,7 @@
                 if (index !== -1) {
 
                     const lesson = this.lessons.find(
-                        lesson => lesson.id === item.lessonId
+                        lesson => lesson._id === item.lessonId
                     );
 
                     if (lesson) {
