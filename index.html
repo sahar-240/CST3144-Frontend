@@ -116,6 +116,22 @@
             </p>
         </div>
 
+                <!-- Search box -->
+        <div class="mb-4">
+            <label for="searchText" class="form-label">
+                Search activities:
+            </label>
+
+            <input
+                id="searchText"
+                type="text"
+                class="form-control"
+                placeholder="Search by topic, location, price or spaces"
+                v-model="searchText"
+                @input="searchLessons"
+            >
+        </div>
+
         <!-- Sorting controls -->
         <div class="row g-3 mb-4">
 
@@ -379,6 +395,7 @@
                 showCart: false,
                 cart: [],
                 nextCartId: 1,
+                searchText: "",
                 customerName: "",
                 phoneNumber: "",
                 confirmationMessage: "",
@@ -441,6 +458,25 @@
                 }
             },
 
+            // Search through the back-end API (GET /search?q=...)
+            async searchLessons() {
+                try {
+                    const text = this.searchText.trim();
+
+                    // Empty box: show all lessons again
+                    if (text === "") {
+                        this.fetchData();
+                        return;
+                    }
+
+                    const response = await fetch(
+                        this.apiUrl + "/search?q=" + encodeURIComponent(text)
+                    );
+                    this.lessons = await response.json();
+                } catch (err) {
+                    console.log("Search failed:", err);
+                }
+            },
 
 
             // Add one activity space to the cart.
