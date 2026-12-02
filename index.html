@@ -132,6 +132,29 @@
             >
         </div>
 
+                <!-- Teacher filter -->
+        <div class="mb-4">
+            <label for="teacherSelect" class="form-label">
+                View lessons by teacher:
+            </label>
+
+            <select
+                id="teacherSelect"
+                class="form-select"
+                v-model="selectedTeacher"
+                @change="filterByTeacher"
+            >
+                <option value="">All teachers</option>
+                <option
+                    v-for="teacher in teachers"
+                    :key="teacher._id"
+                    :value="teacher._id"
+                >
+                    {{ teacher.firstName }} {{ teacher.lastName }}
+                </option>
+            </select>
+        </div>
+
         <!-- Sorting controls -->
         <div class="row g-3 mb-4">
 
@@ -396,6 +419,8 @@
                 cart: [],
                 nextCartId: 1,
                 searchText: "",
+                teachers: [],
+                selectedTeacher: "",
                 customerName: "",
                 phoneNumber: "",
                 confirmationMessage: "",
@@ -478,7 +503,35 @@
                 }
             },
 
+            // GET all teachers for the dropdown
+            async fetchTeachers() {
+                try {
+                    const response = await fetch(this.apiUrl + "/teachers");
+                    this.teachers = await response.json();
+                } catch (err) {
+                    console.log("Could not load teachers:", err);
+                }
+            },
 
+            // GET the lessons taught by the chosen teacher
+            async filterByTeacher() {
+                try {
+                    // "All teachers" selected: show every lesson again
+                    if (this.selectedTeacher === "") {
+                        this.fetchData();
+                        return;
+                    }
+
+                    const response = await fetch(
+                        this.apiUrl + "/teachers/" + this.selectedTeacher + "/lessons"
+                    );
+                    this.lessons = await response.json();
+                } catch (err) {
+                    console.log("Could not load teacher's lessons:", err);
+                }
+            },
+
+  
             // Add one activity space to the cart.
             addToCart(lesson) {
 
@@ -585,6 +638,7 @@
 
         created() {
             this.fetchData();
+            this.fetchTeachers();
         }
 
     }).mount("#app");
