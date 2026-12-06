@@ -27,6 +27,7 @@
 
 <body>
 
+<!-- Everything inside #app is controlled by Vue.js -->
 <div id="app">
 
     <!-- Navigation -->
@@ -37,7 +38,7 @@
                 <i class="fa-solid fa-graduation-cap"></i>
                 AfterSchool+
             </a>
-
+        <!--Menu button shown on small screens (Bootstrap collapse)-->
             <button
                 class="navbar-toggler"
                 type="button"
@@ -53,21 +54,23 @@
             <div class="collapse navbar-collapse" id="navbarMenu">
                 <div class="navbar-nav ms-auto align-items-lg-center">
 
-                    <a
+    <!-- @click is Vue's v-on: these links go back to the lessons page-->
+    <a
     class="nav-link"
     href="#home"
     @click="showCart = false"
 >
-    Home
-</a>
+Home
+    </a>
                     <a
     class="nav-link"
     href="#lessons"
     @click="showCart = false"
 >
-    Activities
-</a>
-
+Activities
+    </a>
+    <!-- @click flips showCart (true/false) so one click goes to the basket page and next click goes back to the activities page.
+     :disabled keeps it greyed out until items are added to the cart-->
     <button
      class="btn btn-primary ms-lg-3 mt-2 mt-lg-0"
      @click="showCart = !showCart"
@@ -102,13 +105,14 @@
     </section>
 
     <!-- Activities section -->
+    <!-- v-if="!showCart": only show this section if the cart is not being displayed -->
     <main
     id="lessons"
     class="container my-5"
     v-if="!showCart"
     > 
 
-        <div class="text-center mb-4">
+    <div class="text-center mb-4">
             <h2>Explore Our Activities</h2>
 
             <p>
@@ -116,7 +120,9 @@
             </p>
         </div>
 
-                <!-- Search box -->
+    <!-- Search box-->
+    <!--v-model keeps the search text in sync with the Vue.js data property
+    @input calls the searchLessons() on each keystroke (asks the back-end/ search route)-->
         <div class="mb-4">
             <label for="searchText" class="form-label">
                 Search activities:
@@ -132,8 +138,11 @@
             >
         </div>
 
-                <!-- Teacher filter -->
-        <div class="mb-4">
+    <!-- Teacher filter -->
+     <!--options are built with v-for from the teachers loaded from the API
+      @change calls filterByTeacher() when a teacher is chosen ("" = all teachers)-->
+        
+      <div class="mb-4">
             <label for="teacherSelect" class="form-label">
                 View lessons by teacher:
             </label>
@@ -156,6 +165,7 @@
         </div>
 
         <!-- Sorting controls -->
+         <!-- v-model updates sortBy / sortOrder, which makes the sortedLessons computed propert re-run automatically -->
         <div class="row g-3 mb-4">
 
             <div class="col-md-6">
@@ -192,8 +202,10 @@
 
         </div>
 
-        <!-- Activity cards -->
-        <div class="row">
+        <!-- Lesson cards-->
+         <!--v-for draws one card per lesson (in sorted order)
+          :key gives each card a unique id (MongoDB's _id) so Vue can track it-->
+            <div class="row">
 
             <div
                 class="col-md-6 col-lg-4 mb-4"
@@ -203,7 +215,7 @@
 
                 <div class="card h-100 shadow-sm p-3">
 
-                    <!-- Display an image if provided, otherwise an icon -->
+                    <!-- Show the image from Express static route if the lesson has one, otherwise fall back to its Font Awesome icon -->
                     <img
                         v-if="lesson.image"
                         :src= "apiUrl + '/images/' + lesson.image"
@@ -236,6 +248,7 @@
                             Spaces available: {{ lesson.space }}
                         </p>
 
+                        <!-- Always visible; :disabled makes it unclickable when no spaces are available -->
                         <button
                             class="btn btn-primary w-100"
                             @click="addToCart(lesson)"
@@ -255,7 +268,7 @@
 
     </main>
 
-   <!-- Basket section -->
+   <!-- Basket section (only shown when showCart is true) -->
 <section
     v-if="showCart"
     class="container my-5"
@@ -289,9 +302,10 @@
         </button>
     </div>
 
-    <!-- Basket items -->
+    <!-- Basket items shown when cart has items (v-else pairs with the v-if above)-->
     <div v-else>
 
+     <!-- One row per cart item; cartId is unique per item, so the same lesson can appear more than once (one row per space booked)-->
         <div
             v-for="item in cart"
             :key="item.cartId"
@@ -303,7 +317,7 @@
                     <h5>{{ item.topic }}</h5>
                     <p class="mb-0">Price: £{{ item.price }}</p>
                 </div>
-
+                <!--Removes item and gives the space back to the lesson-->
                 <button
                     class="btn btn-danger"
                     @click="removeFromCart(item)"
@@ -315,22 +329,24 @@
             </div>
         </div>
 
-        <!-- Total -->
+        <!-- Total(computed property cartTotal), shown to 2 decimal places -->
         <div class="card p-4 mt-4">
             <h4>Total: £{{ cartTotal.toFixed(2) }}</h4>
         
         <hr>
 
-    <!-- Checkout form -->
-    <h3>Checkout</h3>
+        <!-- Checkout form -->
+         <!--@submit.prevent stops the browser reloading the page and calls checkcout() instead-->
+         <h3>Checkout</h3>
 
-    <form @submit.prevent="checkout">
+        <form @submit.prevent="checkout">
 
         <div class="mb-3">
             <label for="customerName" class="form-label">
                 Full Name
             </label>
-
+            
+            <!-- v-model stores the typed name in customerName -->
             <input
                 id="customerName"
                 type="text"
@@ -346,7 +362,8 @@
             <label for="phoneNumber" class="form-label">
                 Phone Number
             </label>
-
+            
+            <!-- v-model stores the typed number in phoneNumber -->
             <input
                 id="phoneNumber"
                 type="tel"
@@ -357,7 +374,9 @@
                 title="Enter digits only."
             >
         </div>
-
+        
+        <!--Always visible, but disabled until isFormValid is true
+        (name = letters only, phone = digits only, checkedx with JavaScript regex)-->
          <button
             type="submit"
             class="btn btn-success"
@@ -371,7 +390,7 @@
     </div>
 </div>
 
-<!-- Confirmation message goes outside v-else -->
+<!-- Confirmation message (or an error message) goes outside v-else so it is still shown after the cart has been emptied -->
 <p
     v-if="confirmationMessage"
     class="alert alert-success mt-3"
@@ -381,7 +400,7 @@
 
 </section>
 
-    <!-- About section -->
+<!-- About section -->
     <section id="about" class="container my-5 text-center">
 
         <h2>About Us</h2>
@@ -393,7 +412,7 @@
 
     </section>
 
-    <!-- Footer -->
+<!-- Footer -->
     <footer class="bg-dark text-white text-center py-3">
         <p class="mb-0">
             &copy; 2026 AfterSchool+. All rights reserved.
@@ -407,54 +426,62 @@
     const { createApp } = Vue;
 
     createApp({
-
+        
+        // data(): the app's state. When any of these values change, Vue updates the page
         data() {
             return {
+                // Base address of the back-end hosted on Render
                 apiUrl: "https://backend-m00998448.onrender.com",
-
+                
+                // Sorting options chosen by the user
                 sortBy: "topic",
                 sortOrder: "asc",
 
-                showCart: false,
-                cart: [],
-                nextCartId: 1,
-                searchText: "",
-                teachers: [],
-                selectedTeacher: "",
-                customerName: "",
-                phoneNumber: "",
-                confirmationMessage: "",
+                showCart: false,  // false = lessons page, true = basket page
+                cart: [],         // one entry per space added to the cart
+                nextCartId: 1,    // counter that gives each cart entry a unique cartId
+                searchText: "",   // text in the search box
+                teachers: [],     // teachers loaded from the API
+                selectedTeacher: "",  // _id of the chosen teacher ("" = all)
+                customerName: "", // checkout form
+                phoneNumber: "",  // checkout form
+                confirmationMessage: "",  // message shown after checkout
 
-                lessons: []
+                lessons: []  // lessons loaded from the API
             };
         },
-
+        
+        // computed: values worked out from the data above
+        // Vue recalculates them automatically when the data they use changes
         computed: {
 
             // Return the activities in the selected order.
             sortedLessons() {
+                // [...this.lessons] make a copy so sort() doesn't change the original array
                 return [...this.lessons].sort((a, b) => {
 
                     let result;
-
+                    
+                    // price and space are numbers, so compare by subtracting
                     if (
                         this.sortBy === "price" ||
                         this.sortBy === "space"
                     ) {
                         result = a[this.sortBy] - b[this.sortBy];
                     } else {
+                        // topic and location are text, so compare alphabetically
                         result = a[this.sortBy].localeCompare(b[this.sortBy]);
                     }
-
+                    // flip the result for descending order
                     return this.sortOrder === "asc"
                         ? result
                         : -result;
                 });
             },
 
-            // Calculate the total cost of the cart.
 
             // True only when the name is letters and the phone is numbers
+            // used to enable/disable can Confirm Order button
             isFormValid() {
                 const namePattern = /^[A-Za-z ]+$/;
                 const phonePattern = /^[0-9]+$/;
@@ -462,7 +489,9 @@
                 return namePattern.test(this.customerName.trim()) &&
                        phonePattern.test(this.phoneNumber);
             },
-
+            
+            //Calculates the total cost of the cart
+            // reduce() adds up the price of eery cart item, starting from 0.
             cartTotal() {
                 return this.cart.reduce(
                     (total, item) => total + item.price,
@@ -470,14 +499,17 @@
                 );
             }
         },
-
+        
+        //methods: functions the  page can call (from @click, @input, etc.))
         methods: {
              
             // GET all lessons from the back-end
+            // fetch() returns a promise; await wait for it to finish
             async fetchData() {
                 try {
                     const response = await fetch(this.apiUrl + "/lessons");
                     this.lessons = await response.json();
+                    this.applyCart();  // re-apply the cart to the newly loaded lessons
                 } catch (err) {
                     console.log("Could not load lessons:", err);
                 }
@@ -493,11 +525,14 @@
                         this.fetchData();
                         return;
                     }
-
+                    
+                    //encodeURIComponent makes the text safe to put in a URL
                     const response = await fetch(
                         this.apiUrl + "/search?q=" + encodeURIComponent(text)
                     );
+                    // replace the lessons with the search results
                     this.lessons = await response.json();
+                    this.applyCart();  // re-apply the cart to the newly loaded lessons
                 } catch (err) {
                     console.log("Search failed:", err);
                 }
@@ -526,24 +561,38 @@
                         this.apiUrl + "/teachers/" + this.selectedTeacher + "/lessons"
                     );
                     this.lessons = await response.json();
+                    this.applyCart();  // re-apply the cart to the newly loaded lessons
                 } catch (err) {
                     console.log("Could not load teacher's lessons:", err);
                 }
             },
 
+            // Re-apply the cart to freshly loaded lessons so the spaces stay correct
+            applyCart() {
+               this.cart.forEach(item => {
+                const lesson = this.lessons.find(l => l._id === item.lessonId);
+                if (lesson) {
+                    lesson.space--;
+                }
+            });
+        },
+
   
             // Add one activity space to the cart.
             addToCart(lesson) {
 
+                // Safety check: only add if there is a space left
                 if (lesson.space > 0) {
 
+                    // Put a new entry in the cart
                     this.cart.push({
-                        cartId: this.nextCartId++,
-                        lessonId: lesson._id,
+                        cartId: this.nextCartId++,  // unique id for this cart enrty
+                        lessonId: lesson._id,       // which lesson it belongs to
                         topic: lesson.topic,
                         price: lesson.price
                     });
-
+                    
+                    // One fewer space available on the page
                     lesson.space--;
 
                     this.confirmationMessage = "";
@@ -552,13 +601,15 @@
 
             // Remove one cart item and restore its space.
             removeFromCart(item) {
-
+                
+                // find the position of this entry in the cart
                 const index = this.cart.findIndex(
                     cartItem => cartItem.cartId === item.cartId
                 );
 
                 if (index !== -1) {
 
+                    // find the matchin g lesson so we can give the space back
                     const lesson = this.lessons.find(
                         lesson => lesson._id === item.lessonId
                     );
@@ -566,7 +617,8 @@
                     if (lesson) {
                         lesson.space++;
                     }
-
+                    
+                    // Take the entry out of the cart
                     this.cart.splice(index, 1);
                 }
 
@@ -576,7 +628,8 @@
         
             // Save the order (POST), then update each lesson's spaces (PUT)
             async checkout() {
-
+                
+                // Safety net: the button is alreadxy disabled when the form is invalid
                 if (!this.isFormValid) {
                     this.confirmationMessage =
                         "Please enter a valid name (letters only) and phone (numbers only).";
@@ -590,6 +643,7 @@
                 });
 
                 // Build the order to send to the server
+                // name, phone and a list of {lessonID, spaces}
                 const order = {
                     name: this.customerName.trim(),
                     phone: this.phoneNumber,
@@ -600,28 +654,37 @@
                 };
 
                 try {
-                    // 1. POST the new order
+                    // Get the current spaces from the database so the numbers are always right
+                    const freshResponse = await fetch(this.apiUrl + "/lessons");
+                    const freshLessons = await freshResponse.json();
+
+                    // 1. POST the new order (JSON.stringify turns the object into text;
+                    // the header tells the server it is JSON)
                     const response = await fetch(this.apiUrl + "/orders", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(order)
                     });
-
+                    
+                    // response.ok is false for error status codes, so jump to catch
                     if (!response.ok) {
                         throw new Error("Order could not be saved");
                     }
 
                     // 2. PUT the new number of spaces for each lesson ordered
-                    for (const item of order.lessons) {
-                        const lesson = this.lessons.find(l => l._id === item.lessonID);
+                    // lesson.sspace was already lowered when items were added to the cart, so we send that new number
+                        for (const item of order.lessons) {
+                        // New spaces = spaces in the database minus spaces bought
+                        const current = freshLessons.find(l => l._id === item.lessonID);
 
                         await fetch(this.apiUrl + "/lessons/" + item.lessonID, {
                             method: "PUT",
                             headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({ space: lesson.space })
+                            body: JSON.stringify({ space: current.space - item.spaces })
                         });
                     }
-
+                    
+                    // Show confirmation message and clear the cart and form
                     this.confirmationMessage =
                         "Thank you, " + order.name + "! Your order has been submitted.";
 
@@ -635,13 +698,14 @@
                 }
             }
         },
-
+        
+        // created(): runs once when the app starts - load lessons and teachers from the API
         created() {
             this.fetchData();
             this.fetchTeachers();
         }
 
-    }).mount("#app");
+    }).mount("#app");  //attach the Vue app to the <div id="app">
 </script>
 
 <!-- Bootstrap JavaScript -->
